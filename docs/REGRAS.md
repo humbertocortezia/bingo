@@ -163,6 +163,7 @@ Cada jogo tem `stage`: `primary` (etapa inicial) ou `full` (etapa final de carte
 - IPs LAN via `os.networkInterfaces()` (IPv4, não interno, sem `169.254.*`), priorizando adaptadores físicos e faixas privadas; virtuais (`vEthernet`, WSL, Hyper-V, Docker, `br-*`, VirtualBox, VMware, Tailscale, VPN etc.) são ocultados da UI quando há ao menos um físico.
 - Link de entrada: `${protocolo}//${ip}:${porta}/entrar/${code}`; o QR code codifica exatamente esse link.
 - **Windows**: runtime do servidor = somente módulos nativos do Node (zero dependências de runtime); `node:path`; front servido de `dist/` já compilado; sem shell Unix.
+- **Executável/instalador** (`npm run build:win`): `BingoLAN.exe` é o servidor empacotado como Single Executable Application do Node, com `dist/` ao lado. No executável, o navegador abre por padrão (`--no-open` desliga), os dados ficam em `%LOCALAPPDATA%\BingoLAN\data` (ou `BINGO_DATA_DIR`), e abrir de novo com uma instância já rodando na porta preferida só abre o painel existente (identificada por `GET /api/health` → `{ ok: true, app: "bingo-lan" }`). O instalador libera o programa no firewall para redes privadas/domínio (públicas é opcional) e remove as regras ao desinstalar.
 
 ## 13. Critérios de aceite
 

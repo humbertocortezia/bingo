@@ -17,7 +17,7 @@ Celulares (participantes) ─┘   ├─ server/index.js  (HTTP, rotas, SSE, es
 ## Stack
 
 - **Front**: Vite + React 19 + TypeScript + Tailwind CSS v4 + Motion (`motion/react`) + lucide-react + qrcode.react + react-router-dom. Som do BINGO via Web Audio API (sem assets).
-- **Servidor**: Node ESM puro — só módulos nativos (`node:http`, `node:fs`, `node:os`, `node:crypto`, `node:path`, `node:url`, `node:child_process`). **Zero dependências de runtime** (Windows só precisa de Node + `dist/`).
+- **Servidor**: Node ESM puro — só módulos nativos (`node:http`, `node:fs`, `node:os`, `node:crypto`, `node:path`, `node:url`, `node:child_process`, `node:sea`). **Zero dependências de runtime** (Windows só precisa de Node + `dist/`).
 - **Realtime**: Server-Sent Events (`GET /api/events`); ações por POST. Sem WebSocket.
 - **Persistência**: `data/state.json` atômico (tmp + rename). Sem banco nativo.
 - **QR code**: gerado no cliente com `qrcode.react` a partir do link LAN (IP + porta real + código).
@@ -44,6 +44,9 @@ src/
 data/                   runtime (state.json) — não versionar
 dist/                   build do front — servido pelo Node
 iniciar.bat             atalho Windows: node server/index.js --open
+installer/              bingo-lan.nsi (instalador NSIS) + bingo-lan.ico
+scripts/build-win.mjs   vite build → esbuild (CJS) → blob SEA → node.exe + postject → ícone/versão (resedit) → makensis
+release/                saída do build:win (não versionado)
 ```
 
 ## Modelo de dados (`data/state.json`)
@@ -174,5 +177,6 @@ Todo payload leva a sessão pública completa; o front nunca depende de eventos 
 - `npm run build`: gera `dist/`.
 - `npm start`: `node server/index.js` (0.0.0.0:3000; se ocupada tenta 3001…3002 até 20) e imprime URLs local/LAN.
 - `node server/index.js --open`: abre o navegador local ao subir (usado pelo `iniciar.bat`).
+- `npm run build:win`: gera `release/BingoLAN/` (exe + `dist/`) e `release/BingoLAN-Setup-<versão>.exe`. `server/paths.js` resolve `dist/` e a pasta de dados nos dois modos (projeto ou executável, via `node:sea`). `esbuild`, `postject` e `resedit` são só ferramentas de build (devDependencies), e o servidor continua sem dependências de runtime.
 - `npm test`: `node --test server/test/*.test.js`.
 - `npm run typecheck`: `tsc --noEmit`.

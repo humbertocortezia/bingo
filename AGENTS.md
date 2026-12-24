@@ -10,6 +10,7 @@ Simulador de bingo local via LAN: o operador sorteia pedras pelo PC e participan
 - `npm run open` — igual ao start, abrindo o navegador local.
 - `npm test` — testes do domínio/servidor com `node --test`.
 - `npm run typecheck` — `tsc --noEmit`.
+- `npm run build:win` — gera `BingoLAN.exe` (Node SEA) e o instalador NSIS em `release/` (ver README).
 
 ## Regras pétreas
 

@@ -70,7 +70,7 @@ after(() => {
 })
 
 test('health, network e sessão inicial vazia', async () => {
-  assert.deepEqual((await api('GET', '/api/health')).json, { ok: true })
+  assert.deepEqual((await api('GET', '/api/health')).json, { ok: true, app: 'bingo-lan' })
   const network = await api('GET', '/api/network')
   assert.equal(network.status, 200)
   assert.equal(typeof network.json.port, 'number')

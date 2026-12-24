@@ -1,17 +1,16 @@
 // Persistência em JSON com escrita atômica (tmp + rename). Zero dependências externas.
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { DATA_DIR } from './paths.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const DEFAULT_FILE = path.resolve(__dirname, '..', 'data', 'state.json')
+const DEFAULT_FILE = path.join(DATA_DIR, 'state.json')
 const MAX_HISTORY = 100
 
 function emptyState() {
   return { current: null, history: [] }
 }
 
-export function createStore(file = process.env.BINGO_DATA_DIR ? path.join(path.resolve(process.env.BINGO_DATA_DIR), 'state.json') : DEFAULT_FILE) {
+export function createStore(file = DEFAULT_FILE) {
   const state = loadState(file)
 
   function save() {

@@ -31,7 +31,24 @@ Não precisa de Electron nem internet: é um app web servido pelo próprio PC, c
 
 ## Como rodar
 
-### No Windows (nativo, sem WSL)
+### No Windows com o instalador (recomendado)
+
+1. Gere o instalador com `npm run build:win` (no Linux/WSL ou no Windows). Ele sai em `release/BingoLAN-Setup-<versão>.exe`, junto com a pasta portátil `release/BingoLAN/`.
+2. No Windows, execute o `BingoLAN-Setup-<versão>.exe` e confirme o pedido de administrador. Como o executável não tem assinatura digital, o SmartScreen pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+3. O instalador:
+   - instala em `C:\Program Files\Bingo LAN` (`BingoLAN.exe` + `dist/`, sem precisar do Node instalado);
+   - cria atalhos no menu Iniciar e (opcional) na área de trabalho;
+   - libera o `BingoLAN.exe` no **Firewall do Windows** para redes **privadas e de domínio**, em qualquer porta. A opção "Liberar também em redes públicas" vem desmarcada;
+   - registra o desinstalador em **Configurações → Aplicativos**. Ele remove programa, atalhos e regras do firewall.
+4. Abra pelo atalho **Bingo LAN**: uma janela mostra os endereços e o navegador abre o painel. Deixe a janela aberta durante o bingo. Clicar no atalho de novo com o bingo aberto só reabre o painel.
+
+Jogos e histórico ficam em `%LOCALAPPDATA%\BingoLAN\data\state.json` e são preservados ao atualizar ou desinstalar.
+
+Se os celulares não conectarem, confira se o Wi-Fi do PC está como **Rede privada** (Configurações → Rede e Internet → propriedades da rede). O Windows costuma marcar redes novas como públicas.
+
+O `npm run build:win` baixa o `node.exe` oficial da mesma versão do Node usado no build (com conferência do SHA-256) para `.cache/`, empacota o servidor com `esbuild` como Single Executable Application e gera o instalador com o NSIS (`makensis`). No Windows, instale o [NSIS](https://nsis.sourceforge.io). No Linux/WSL sem sudo dá para extrair o pacote em `.cache/nsis` (`apt-get download nsis nsis-common` + `dpkg -x <pacote>.deb .cache/nsis`), ou apontar `MAKENSIS` para o executável. Sem NSIS, o build gera só a pasta portátil.
+
+### No Windows com Node (sem instalador)
 
 1. Dê dois cliques em **`iniciar.bat`**. Na primeira execução, se `dist/` ainda não existir, ele roda `npm install` e `npm run build` e depois abre o navegador no endereço mostrado no terminal (normalmente `http://localhost:3000`; se a porta estiver ocupada, usa 3001, 3002…).
 2. Ou abra o Prompt/PowerShell na pasta e rode:
@@ -139,6 +156,9 @@ scripts/dev.mjs   sobe servidor + Vite juntos em desenvolvimento
 data/             state.json em runtime (não versionado)
 dist/             front compilado, servido pelo Node (não versionado)
 iniciar.bat       atalho Windows: compila se preciso e abre o navegador
+installer/        script NSIS do instalador e ícone (bingo-lan.ico)
+scripts/build-win.mjs   gera BingoLAN.exe + instalador em release/ (npm run build:win)
+scripts/make-icon.mjs   regenera installer/bingo-lan.ico a partir do favicon
 ```
 
 ## Stack

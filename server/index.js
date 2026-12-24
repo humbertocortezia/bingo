@@ -5,19 +5,19 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { createStore } from './store.js'
+import { DIST_DIR, IS_PACKAGED } from './paths.js'
 import { getLanAddresses, publicAddresses } from './network.js'
 import * as game from './game.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const ROOT = path.resolve(__dirname, '..')
-const DIST_DIR = path.join(ROOT, 'dist')
 const PREFERRED_PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
-const OPEN_BROWSER = process.argv.includes('--open')
+// No BingoLAN.exe o navegador abre por padrão (atalho do Windows); --no-open desliga.
+const OPEN_BROWSER = process.argv.includes('--open') || (IS_PACKAGED && !process.argv.includes('--no-open'))
 const MAX_PORT_TRIES = 20
 let currentPort = PREFERRED_PORT
+
+if (IS_PACKAGED) process.title = 'Bingo LAN'
 
 const store = createStore()
 const sseClients = new Set()
@@ -151,7 +151,7 @@ async function handleApi(req, res, url) {
   const pathname = url.pathname
 
   if (method === 'GET' && pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true })
+    return sendJson(res, 200, { ok: true, app: 'bingo-lan' })
   }
 
   if (method === 'GET' && pathname === '/api/network') {
@@ -421,21 +421,51 @@ function openBrowser(url) {
   }
 }
 
+async function isBingoRunning(port) {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) })
+    const body = await response.json()
+    return body?.app === 'bingo-lan'
+  } catch {
+    return false
+  }
+}
+
+// No executável a janela fecharia na hora; espera Enter para dar tempo de ler o erro.
+function fatal(message) {
+  console.error(message)
+  if (!IS_PACKAGED || !process.stdin.isTTY) process.exit(1)
+  console.error('Pressione Enter para fechar.')
+  process.stdin.resume()
+  process.stdin.once('data', () => process.exit(1))
+}
+
 // Sobe na porta preferida; se estiver ocupada, tenta as seguintes (3001, 3002...).
 function listenWithFallback(port, attempt = 0) {
   const onError = (err) => {
     server.removeListener('listening', onListening)
     if (err.code === 'EADDRINUSE' && attempt < MAX_PORT_TRIES) {
-      console.warn(`A porta ${port} já está em uso; tentando a ${port + 1}...`)
-      listenWithFallback(port + 1, attempt + 1)
-      return
+      if (IS_PACKAGED && attempt === 0) {
+        // Atalho clicado de novo: se o Bingo LAN já está aberto, só mostra o painel.
+        isBingoRunning(port).then((running) => {
+          if (!running) return tryNextPort()
+          console.log(`O Bingo LAN já está aberto em http://localhost:${port}.`)
+          if (OPEN_BROWSER) openBrowser(`http://localhost:${port}`)
+          setTimeout(() => process.exit(0), 1500)
+        })
+        return
+      }
+      return tryNextPort()
     }
     if (err.code === 'EADDRINUSE') {
-      console.error(`Não encontrei porta livre entre ${PREFERRED_PORT} e ${port}. Inicie com outra porta (ex.: PORT=4000).`)
+      fatal(`Não encontrei porta livre entre ${PREFERRED_PORT} e ${port}. Inicie com outra porta (ex.: PORT=4000).`)
     } else {
-      console.error('Falha ao iniciar o servidor:', err.message)
+      fatal(`Falha ao iniciar o servidor: ${err.message}`)
     }
-    process.exit(1)
+  }
+  const tryNextPort = () => {
+    console.warn(`A porta ${port} já está em uso; tentando a ${port + 1}...`)
+    listenWithFallback(port + 1, attempt + 1)
   }
   const onListening = () => {
     server.removeListener('error', onError)
@@ -463,7 +493,12 @@ function onServerListening() {
     console.log('  Na rede (LAN): nenhum IPv4 local detectado — conecte o PC ao Wi-Fi ou à Ethernet.')
   }
   console.log('')
-  console.log('Deixe esta janela aberta durante o bingo. Pressione Ctrl+C para encerrar.')
+  if (IS_PACKAGED) {
+    console.log('Celulares não conectam? Use o mesmo Wi-Fi e deixe a rede como Privada no Windows')
+    console.log('(Configurações > Rede e Internet > propriedades da rede).')
+    console.log('')
+  }
+  console.log('Deixe esta janela aberta durante o bingo. Feche-a (ou Ctrl+C) para encerrar.')
   if (OPEN_BROWSER) openBrowser(local)
 }
 
