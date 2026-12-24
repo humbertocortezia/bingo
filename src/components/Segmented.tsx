@@ -29,7 +29,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`grid gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1 ${gridClass} ${className}`}
+      className={`grid gap-1 rounded-xl border border-slate-300/10 bg-slate-900/[0.04] p-1 ${gridClass} ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value
@@ -42,12 +42,12 @@ export function Segmented<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`relative flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm'
-            } ${active ? 'text-amber-100' : 'text-slate-400 hover:text-slate-100'}`}
+            } ${active ? 'text-amber-800' : 'text-slate-700 hover:text-slate-700'}`}
           >
             {active && (
               <motion.span
                 layoutId={`segmented-${id}`}
-                className="absolute inset-0 rounded-lg border border-amber-300/35 bg-gradient-to-b from-[#1f3b60] to-[#112643] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_6px_16px_-8px_rgba(0,0,0,0.8)]"
+                className="absolute inset-0 rounded-lg border border-amber-300/35 bg-gradient-to-b from-amber-100 to-amber-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_6px_16px_-8px_rgba(0,0,0,0.8)]"
                 transition={{ type: 'spring', stiffness: 520, damping: 38 }}
               />
             )}

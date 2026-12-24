@@ -56,10 +56,10 @@ function MessageCard({
 }) {
   const toneClass =
     tone === 'amber'
-      ? 'border-amber-300/25 bg-amber-300/10 text-amber-200'
+      ? 'border-amber-300/25 bg-amber-300/10 text-amber-800'
       : tone === 'red'
-        ? 'border-red-400/25 bg-red-500/10 text-red-300'
-        : 'border-white/10 bg-white/[0.05] text-amber-200'
+        ? 'border-red-400/25 bg-red-500/10 text-red-800'
+        : 'border-slate-300/10 bg-slate-900/[0.05] text-amber-800'
   return (
     <Layout>
       <div className="mx-auto flex min-h-[55vh] w-full max-w-[420px] flex-col items-center justify-center">
@@ -67,8 +67,8 @@ function MessageCard({
           <span className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border ${toneClass}`}>
             {icon}
           </span>
-          <h1 className="mt-3.5 text-lg font-bold text-white">{title}</h1>
-          <div className="mt-1.5 text-sm leading-relaxed text-slate-300">{children}</div>
+          <h1 className="mt-3.5 text-lg font-bold text-slate-900">{title}</h1>
+          <div className="mt-1.5 text-sm leading-relaxed text-slate-700">{children}</div>
           <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">{actions}</div>
         </div>
       </div>
@@ -259,8 +259,8 @@ export function CardPage() {
   if (status === 'loading' || !data) {
     return (
       <Layout>
-        <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-slate-300">
-          <Loader2 size={22} className="animate-spin text-amber-300" />
+        <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-slate-700">
+          <Loader2 size={22} className="animate-spin text-amber-800" />
           <p className="text-sm font-medium">Carregando sua cartela...</p>
         </div>
       </Layout>
@@ -302,9 +302,9 @@ export function CardPage() {
       <div className="mx-auto w-full max-w-[460px]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="chip chip-dark text-slate-400">
+            <span className="chip chip-dark text-slate-700">
               Sala{' '}
-              <span className="font-mono font-black tracking-[0.14em] text-amber-200">
+              <span className="font-mono font-black tracking-[0.14em] text-amber-800">
                 {data.code}
               </span>
             </span>
@@ -337,20 +337,20 @@ export function CardPage() {
           </button>
         </div>
 
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/80">
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-800/80">
           {session.title}
         </p>
         <div className="mt-0.5 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
               Cartela de
             </p>
-            <h1 className="break-words text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
+            <h1 className="break-words text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
               {name}
             </h1>
           </div>
           {myStageWin ? (
-            <span className="chip shrink-0 border border-amber-300/40 bg-amber-300/15 text-amber-100">
+            <span className="chip shrink-0 border border-amber-300/40 bg-amber-300/15 text-amber-800">
               <Trophy size={12} />
               Bingo!
             </span>
@@ -360,7 +360,7 @@ export function CardPage() {
               A 1 número
             </span>
           ) : (
-            <span className="chip shrink-0 border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+            <span className="chip shrink-0 border border-emerald-400/25 bg-emerald-400/10 text-emerald-800">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Jogando
             </span>
@@ -368,7 +368,7 @@ export function CardPage() {
         </div>
 
         {/* Última pedra + contagem */}
-        <div className="mt-3.5 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/15 bg-white/[0.04] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="mt-3.5 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/15 bg-slate-900/[0.04] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {lastNumber !== null ? (
             <div className="flex items-center gap-3">
               <motion.div
@@ -380,28 +380,28 @@ export function CardPage() {
                 <Ball number={lastNumber} maxNumber={maxNumber} size="md" />
               </motion.div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-700">
                   Última pedra
                 </p>
-                <p className="text-sm font-bold text-white">
+                <p className="text-sm font-bold text-slate-900">
                   {letterFor(lastNumber, maxNumber)} · {lastNumber}
                 </p>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2.5 py-0.5">
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-amber-300/35 bg-amber-300/[0.06] text-amber-200">
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-amber-300/35 bg-amber-300/[0.06] text-amber-800">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />
               </span>
-              <p className="text-xs font-medium text-slate-400">Aguardando a primeira pedra...</p>
+              <p className="text-xs font-medium text-slate-700">Aguardando a primeira pedra...</p>
             </div>
           )}
           <div className="shrink-0 text-right">
-            <p className="text-sm font-extrabold text-white tabular-nums">
+            <p className="text-sm font-extrabold text-slate-900 tabular-nums">
               {stats.drawnCount}
-              <span className="font-semibold text-slate-500">/{stats.totalNumbers}</span>
+              <span className="font-semibold text-slate-700">/{stats.totalNumbers}</span>
             </p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-700">
               sorteadas
             </p>
           </div>
@@ -414,9 +414,9 @@ export function CardPage() {
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             role="status"
-            className="mt-3 flex items-center gap-2.5 rounded-2xl border border-sky-400/30 bg-sky-500/10 px-3.5 py-2.5 text-sky-100"
+            className="mt-3 flex items-center gap-2.5 rounded-2xl border border-sky-400/30 bg-sky-500/10 px-3.5 py-2.5 text-sky-800"
           >
-            <Sparkles size={16} className="shrink-0 text-sky-300" />
+            <Sparkles size={16} className="shrink-0 text-sky-800" />
             <p className="text-sm font-semibold">
               Novo jogo iniciado! Sua nova cartela do jogo #{gameNotice} já está valendo.
             </p>
@@ -429,9 +429,9 @@ export function CardPage() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             role="status"
-            className="mt-3 flex items-start gap-2.5 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2.5 text-emerald-100"
+            className="mt-3 flex items-start gap-2.5 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2.5 text-emerald-800"
           >
-            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-300" />
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-800" />
             <p className="text-xs font-semibold leading-relaxed sm:text-sm">
               {isFullStage ? 'BINGO! Você já garantiu ' : 'Você já garantiu '}
               {describeWin(normalizePattern(previousWin.pattern), previousWin.lines)}!
@@ -446,9 +446,9 @@ export function CardPage() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             role="status"
-            className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] px-3.5 py-2.5 text-amber-100"
+            className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] px-3.5 py-2.5 text-amber-800"
           >
-            <Trophy size={16} className="mt-0.5 shrink-0 text-amber-300" />
+            <Trophy size={16} className="mt-0.5 shrink-0 text-amber-800" />
             <p className="text-xs font-semibold leading-relaxed sm:text-sm">
               BINGO! {latestStageWinner.participantName} completou{' '}
               {describeWin(normalizePattern(latestStageWinner.pattern), latestStageWinner.lines)}.
@@ -469,10 +469,10 @@ export function CardPage() {
               <Trophy size={19} />
             </span>
             <div className="min-w-0">
-              <p className="text-[15px] font-black leading-tight tracking-tight text-amber-50">
+              <p className="text-[15px] font-black leading-tight tracking-tight text-amber-800">
                 BINGO! Parabéns, {name}!
               </p>
-              <p className="mt-0.5 text-xs leading-relaxed text-amber-100/85">
+              <p className="mt-0.5 text-xs leading-relaxed text-amber-800/85">
                 Você completou {describeWin(winPattern, myStageWin.lines)} na pedra{' '}
                 {myStageWin.ballLetter} {myStageWin.ballNumber}. Seu bingo foi validado
                 automaticamente.
@@ -497,8 +497,8 @@ export function CardPage() {
 
         {/* Cartela 5x5 */}
         <div
-          className={`relative mt-3 rounded-3xl border border-amber-300/25 bg-gradient-to-b from-[#0f2442] to-[#081527] p-2.5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.05)] transition-shadow sm:p-3.5 ${
-            fullWin ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-[#050d1b]' : ''
+          className={`relative mt-3 rounded-3xl border border-amber-300/25 bg-gradient-to-b from-white to-slate-100 p-2.5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.05)] transition-shadow sm:p-3.5 ${
+            fullWin ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-white' : ''
           }`}
         >
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-hidden="true">
@@ -600,7 +600,7 @@ export function CardPage() {
                     className="absolute inset-0 flex items-center justify-center rounded-xl border sm:rounded-2xl"
                     style={{ backgroundColor: `${col.color}16`, borderColor: `${col.color}30` }}
                   >
-                    <span className="text-[26px] font-bold leading-none tracking-tight text-slate-100 tabular-nums sm:text-[30px]">
+                    <span className="text-[26px] font-bold leading-none tracking-tight text-slate-700 tabular-nums sm:text-[30px]">
                       {number}
                     </span>
                   </div>
@@ -610,8 +610,8 @@ export function CardPage() {
           </div>
         </div>
 
-        <p className="mt-3 flex items-start justify-center gap-1.5 px-2 text-center text-[11px] leading-relaxed text-slate-500">
-          <Star size={12} className="mt-0.5 shrink-0 fill-amber-300 text-amber-300" />
+        <p className="mt-3 flex items-start justify-center gap-1.5 px-2 text-center text-[11px] leading-relaxed text-slate-700">
+          <Star size={12} className="mt-0.5 shrink-0 fill-amber-300 text-amber-800" />
           O coringa no centro conta como marcado. A cartela é preenchida automaticamente conforme
           as pedras saem.
         </p>

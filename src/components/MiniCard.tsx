@@ -15,7 +15,7 @@ export function MiniCard({
   const winning = full ? new Set(numbers.map((_, index) => index)) : winningCellIndices(winningLines)
 
   return (
-    <div className="w-[196px] shrink-0 rounded-xl border border-amber-300/20 bg-[#071426] p-1.5 shadow-[0_16px_32px_-22px_rgba(0,0,0,0.9)] sm:w-[208px]">
+    <div className="w-[196px] shrink-0 rounded-xl border border-amber-300/20 bg-slate-100 p-1.5 shadow-[0_16px_32px_-22px_rgba(0,0,0,0.9)] sm:w-[208px]">
       <div className="grid grid-cols-5 gap-0.5">
         {LETTERS.map((letter, i) => (
           <div

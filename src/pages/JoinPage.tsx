@@ -88,8 +88,8 @@ export function JoinPage() {
   if (checkingSaved) {
     return (
       <Layout>
-        <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-slate-300">
-          <Loader2 size={22} className="animate-spin text-amber-300" />
+        <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-slate-700">
+          <Loader2 size={22} className="animate-spin text-amber-800" />
           <p className="text-sm font-medium">Verificando sua cartela...</p>
         </div>
       </Layout>
@@ -103,7 +103,7 @@ export function JoinPage() {
       <div className="mx-auto w-full max-w-[430px]">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-slate-400 transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+          className="inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-slate-700 transition-colors hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
         >
           <ArrowLeft size={14} />
           Voltar ao início
@@ -113,8 +113,8 @@ export function JoinPage() {
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-[#1f1503] shadow-[0_10px_24px_-12px_rgba(245,196,81,0.8)]">
             <QrCode size={20} />
           </span>
-          <h1 className="mt-3.5 text-xl font-black tracking-tight text-white">Entrar no bingo</h1>
-          <p className="mt-1 text-sm leading-relaxed text-slate-300">
+          <h1 className="mt-3.5 text-xl font-black tracking-tight text-slate-900">Entrar no bingo</h1>
+          <p className="mt-1 text-sm leading-relaxed text-slate-700">
             {fromLink
               ? 'O código já veio preenchido pelo link ou QR code. Agora é só informar seu nome para receber sua cartela.'
               : 'Digite o código que aparece na tela do operador e seu nome para receber sua cartela digital.'}
@@ -128,7 +128,7 @@ export function JoinPage() {
               <div className="relative">
                 <KeyRound
                   size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-300/80"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-800/80"
                   aria-hidden="true"
                 />
                 <input
@@ -148,7 +148,7 @@ export function JoinPage() {
                   spellCheck={false}
                   autoFocus={!fromLink && !code}
                   aria-invalid={!!error}
-                  className="field h-12 pl-9 text-center font-mono text-2xl font-black uppercase tracking-[0.24em] placeholder:text-slate-600"
+                  className="field h-12 pl-9 text-center font-mono text-2xl font-black uppercase tracking-[0.24em] placeholder:text-slate-700"
                 />
               </div>
             </div>
@@ -160,7 +160,7 @@ export function JoinPage() {
               <div className="relative">
                 <UserRound
                   size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-300/80"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-800/80"
                   aria-hidden="true"
                 />
                 <input
@@ -178,7 +178,7 @@ export function JoinPage() {
                   className="field h-11 pl-9 text-[15px] font-medium"
                 />
               </div>
-              <p className="mt-1.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-slate-700">
                 O nome aparece na sua cartela e no painel do operador.
               </p>
             </div>
@@ -191,7 +191,7 @@ export function JoinPage() {
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-red-200"
+                className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-red-800"
               >
                 {error}
               </motion.p>
@@ -207,7 +207,7 @@ export function JoinPage() {
             {submitting ? 'Entrando...' : 'Receber minha cartela'}
           </button>
 
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-700">
             Você recebe uma cartela única, marcada automaticamente conforme as pedras saem.
           </p>
         </form>

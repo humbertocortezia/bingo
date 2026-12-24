@@ -22,16 +22,18 @@ export function Layout({
   children,
   wide = false,
   actions,
+  className = '',
 }: {
   children: ReactNode
   wide?: boolean
   actions?: ReactNode
+  className?: string
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b border-amber-300/10 bg-[#050d1b]/80 backdrop-blur-xl">
+    <div className={`flex min-h-dvh flex-col ${className}`}>
+      <header className="sticky top-0 z-40 border-b border-amber-300/10 bg-white/95 backdrop-blur-xl">
         <div
-          className={`mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-6 ${
+          className={`mx-auto flex h-12 w-full items-center justify-between gap-3 px-4 sm:px-6 ${
             wide ? 'max-w-7xl' : 'max-w-5xl'
           }`}
         >
@@ -41,7 +43,7 @@ export function Layout({
             aria-label="Bingo LAN — início"
           >
             <BrandMark />
-            <span className="text-[15px] font-extrabold tracking-tight text-white">
+            <span className="text-[15px] font-extrabold tracking-tight text-slate-900">
               Bingo{' '}
               <span className="gold-text font-black">LAN</span>
             </span>
@@ -53,8 +55,8 @@ export function Layout({
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
                   isActive
-                    ? 'border-amber-300/50 bg-amber-300/10 text-amber-100'
-                    : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-amber-300/35 hover:text-amber-100'
+                    ? 'border-amber-300/50 bg-amber-300/10 text-amber-800'
+                    : 'border-slate-300/10 bg-slate-900/[0.03] text-slate-700 hover:border-amber-300/35 hover:text-amber-800'
                 }`
               }
             >

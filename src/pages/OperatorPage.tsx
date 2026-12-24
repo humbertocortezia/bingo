@@ -1,20 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import {
   ArrowRight,
   Check,
   ChevronRight,
-  CircleDot,
   Copy,
   Crown,
   Dices,
   ExternalLink,
   Flame,
-  Hash,
   History,
+  Maximize,
+  Minimize,
   Info,
-  LayoutGrid,
   Loader2,
   Pencil,
   Play,
@@ -25,6 +24,8 @@ import {
   Trophy,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
   X,
@@ -38,11 +39,8 @@ import { Modal } from '../components/Modal'
 import { api } from '../lib/api'
 import {
   MODE_LABELS,
-  NEAR_HINTS,
-  PATTERN_HINTS,
   PATTERN_LABELS,
-  WIN_MODE_LABELS,
-  columnSizeOf,
+  PATTERN_THRESHOLD,
   configLabel,
   describeLines,
   describePrize,
@@ -52,8 +50,9 @@ import {
   normalizePattern,
   styleForNumber,
 } from '../lib/bingo'
+import { createStoneCaller } from '../lib/stone-calls'
 import { copyText } from '../lib/clipboard'
-import { formatTime, initials, percent } from '../lib/format'
+import { formatTime, initials } from '../lib/format'
 import type {
   NetworkInfo,
   ParticipantStatus,
@@ -76,8 +75,8 @@ const AVATAR_GRADIENTS = [
 
 function OperatorLoading() {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-slate-300">
-      <Loader2 size={22} className="animate-spin text-amber-300" />
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-slate-700">
+      <Loader2 size={22} className="animate-spin text-amber-800" />
       <p className="text-sm font-medium">Carregando o painel...</p>
     </div>
   )
@@ -87,15 +86,15 @@ function NoSession({ error }: { error: string | null }) {
   return (
     <div className="mx-auto flex min-h-[55vh] max-w-md flex-col items-center justify-center text-center">
       <div className="card-gold w-full rounded-2xl p-6 sm:p-8">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-200">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-800">
           <Dices size={22} />
         </span>
-        <h1 className="mt-4 text-lg font-bold text-white">Nenhum bingo em andamento</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+        <h1 className="mt-4 text-lg font-bold text-slate-900">Nenhum bingo em andamento</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
           Crie um bingo para abrir o painel do operador ou entre com um código se você é participante.
         </p>
         {error && (
-          <p className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs text-amber-100">
+          <p className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs text-amber-800">
             {error}
           </p>
         )}
@@ -114,56 +113,12 @@ function NoSession({ error }: { error: string | null }) {
   )
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-  icon,
-  iconClass,
-  accentClass = '',
-  highlight = false,
-  children,
-}: {
-  label: string
-  value: ReactNode
-  hint: string
-  icon: ReactNode
-  iconClass: string
-  accentClass?: string
-  highlight?: boolean
-  children?: ReactNode
-}) {
-  return (
-    <div
-      className={`card flex items-center gap-2.5 p-2.5 sm:p-3 ${accentClass} ${
-        highlight ? 'shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_0_32px_-18px_rgba(245,196,81,0.55)]' : ''
-      }`}
-    >
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${iconClass}`}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] text-slate-400">
-          {label}
-        </p>
-        <p className="mt-0.5 text-2xl font-black leading-none tracking-tight text-white tabular-nums sm:text-[26px]">
-          {value}
-        </p>
-        <p className="mt-1 text-[10px] leading-tight text-slate-400">{hint}</p>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 const STATUS_ORDER: Record<ParticipantStatus, number> = { won: 0, near: 1, playing: 2 }
 
 function StatusBadge({ status }: { status: ParticipantStatus }) {
   if (status === 'won') {
     return (
-      <span className="chip-sm shrink-0 border border-amber-300/40 bg-amber-300/15 text-amber-100">
+      <span className="chip-sm shrink-0 border border-amber-300/40 bg-amber-300/15 text-amber-800">
         <Trophy size={11} />
         Bingo!
       </span>
@@ -171,14 +126,14 @@ function StatusBadge({ status }: { status: ParticipantStatus }) {
   }
   if (status === 'near') {
     return (
-      <span className="chip-sm shrink-0 border border-orange-400/35 bg-orange-400/10 text-orange-200">
+      <span className="chip-sm shrink-0 border border-orange-400/35 bg-orange-400/10 text-orange-900">
         <Flame size={11} />
         A 1 pedra
       </span>
     )
   }
   return (
-    <span className="chip-sm shrink-0 border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300">
+    <span className="chip-sm shrink-0 border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-800">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
       Jogando
     </span>
@@ -199,12 +154,12 @@ function ParticipantsPanel({
     <section id="participantes" className="card scroll-mt-20 p-3 sm:p-3.5" aria-label="Participantes">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-300">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-800">
             <Users size={14} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold leading-tight text-white">Participantes</h2>
-            <p className="mt-0.5 text-[10.5px] leading-snug text-slate-400">
+            <h2 className="text-sm font-bold leading-tight text-slate-900">Participantes</h2>
+            <p className="mt-0.5 text-[10.5px] leading-snug text-slate-700">
               {participants.length === 0
                 ? 'Quem entrar pelo código aparece aqui.'
                 : `${participants.length} ${participants.length === 1 ? 'pessoa' : 'pessoas'} · 1 cartela cada`}
@@ -212,19 +167,19 @@ function ParticipantsPanel({
             </p>
           </div>
         </div>
-        <span className="chip-sm shrink-0 border border-amber-300/30 bg-amber-300/10 text-amber-100 tabular-nums">
+        <span className="chip-sm shrink-0 border border-amber-300/30 bg-amber-300/10 text-amber-800 tabular-nums">
           {participants.length}
         </span>
       </div>
 
       {participants.length === 0 ? (
-        <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-3 py-3">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/20 bg-amber-300/[0.07] text-amber-300">
+        <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-dashed border-slate-300/15 bg-slate-900/[0.03] px-3 py-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/20 bg-amber-300/[0.07] text-amber-800">
             <UserPlus size={14} />
           </span>
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className="text-[11px] leading-relaxed text-slate-700">
             Ninguém entrou ainda. Mostre o QR code ou peça para abrirem o link e digitarem o código{' '}
-            <span className="font-mono font-bold tracking-wider text-amber-200">{code ?? '—'}</span>.
+            <span className="font-mono font-bold tracking-wider text-amber-800">{code ?? '—'}</span>.
           </p>
         </div>
       ) : (
@@ -232,7 +187,7 @@ function ParticipantsPanel({
           {sorted.map((participant, index) => (
             <li
               key={participant.name}
-              className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-white/[0.04]"
+              className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-slate-900/[0.04]"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span
@@ -243,10 +198,10 @@ function ParticipantsPanel({
                   {initials(participant.name)}
                 </span>
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold leading-tight text-slate-100">
+                  <p className="break-words text-sm font-semibold leading-tight text-slate-700">
                     {participant.name}
                   </p>
-                  <p className="text-[11px] leading-tight text-slate-500">
+                  <p className="text-[11px] leading-tight text-slate-700">
                     entrou às {formatTime(participant.joinedAt)}
                   </p>
                 </div>
@@ -274,13 +229,13 @@ function WinnersPanel({ session }: { session: PublicSession }) {
       aria-label="Vencedores"
     >
       <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/35 bg-amber-300/15 text-amber-200">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/35 bg-amber-300/15 text-amber-800">
           <Crown size={14} />
         </span>
-        <h2 className="text-sm font-bold text-amber-50">
+        <h2 className="text-sm font-bold text-amber-800">
           {winners.length === 1 ? 'Bingo! Tem vencedor' : 'Bingo! Tem vencedores'}
         </h2>
-        <span className="chip-sm ml-auto shrink-0 border border-amber-300/35 bg-amber-300/15 text-amber-100 tabular-nums">
+        <span className="chip-sm ml-auto shrink-0 border border-amber-300/35 bg-amber-300/15 text-amber-800 tabular-nums">
           {winners.length}
         </span>
       </div>
@@ -291,16 +246,16 @@ function WinnersPanel({ session }: { session: PublicSession }) {
             initial={{ opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-            className="rounded-lg border border-amber-300/15 bg-white/[0.04] px-2.5 py-2"
+            className="rounded-lg border border-amber-300/15 bg-slate-900/[0.04] px-2.5 py-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-bold text-white">{winner.participantName}</p>
-              <span className="chip-sm shrink-0 border border-amber-300/30 bg-[#071426] text-amber-200 tabular-nums">
+              <p className="truncate text-sm font-bold text-slate-900">{winner.participantName}</p>
+              <span className="chip-sm shrink-0 border border-amber-300/30 bg-slate-100 text-amber-800 tabular-nums">
                 {winner.ballLetter} {winner.ballNumber}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
-              <span className="font-semibold text-amber-200">
+            <p className="mt-0.5 text-xs text-slate-700">
+              <span className="font-semibold text-amber-800">
                 {describePrize(normalizePattern(winner.pattern), winner.lines)}
               </span>{' '}
               · {formatTime(winner.at)}
@@ -309,19 +264,19 @@ function WinnersPanel({ session }: { session: PublicSession }) {
         ))}
       </div>
 
-      <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-300/15 bg-white/[0.03] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-amber-100/85">
-        <Info size={12} className="mt-0.5 shrink-0 text-amber-300" />
+      <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-300/15 bg-slate-900/[0.03] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-amber-800/85">
+        <Info size={12} className="mt-0.5 shrink-0 text-amber-800" />
         <p>
           {stageComplete ? (
             stats.canAdvanceStage ? (
               <>
                 Meta da etapa atingida. Use{' '}
-                <strong className="text-amber-50">Continuar para cartela cheia</strong> para seguir
+                <strong className="text-amber-800">Continuar para cartela cheia</strong> para seguir
                 com as mesmas cartelas e pedras.
               </>
             ) : (
               <>
-                O jogo foi concluído. Use <strong className="text-amber-50">Novo jogo</strong> para
+                O jogo foi concluído. Use <strong className="text-amber-800">Novo jogo</strong> para
                 manter os participantes, distribuir cartelas novas e começar outro.
               </>
             )
@@ -340,133 +295,30 @@ function WinnersPanel({ session }: { session: PublicSession }) {
   )
 }
 
-function StagePanel({
-  session,
-  advancing,
-  onAdvanceStage,
-  onNewGameRequest,
-}: {
-  session: PublicSession
-  advancing: boolean
-  onAdvanceStage: () => void
-  onNewGameRequest: () => void
-}) {
+function StagePanel({ session }: { session: PublicSession }) {
   const { config, stats, stage } = session
+  const pattern = effectiveStagePattern(config, stage)
   const twoStages = hasTwoStages(config)
-  const currentPattern = effectiveStagePattern(config, stage)
-  const isFull = currentPattern === 'full'
-  const stageNumber = stage === 'full' ? 2 : 1
-  const displayTarget =
-    stats.cardsCount > 0 ? Math.min(stats.stageTarget, stats.cardsCount) : stats.stageTarget
-  const count = stats.stageWinnersCount
-  const complete = stats.stageComplete
-  const progress = displayTarget > 0 ? Math.min(100, Math.round((count / displayTarget) * 100)) : 0
-  const stageLabel = isFull
-    ? PATTERN_LABELS.full
-    : `${PATTERN_LABELS[currentPattern]}${twoStages ? '' : ` · ${WIN_MODE_LABELS[config.winMode]}`}`
+  const line = config.winMode === 'both' ? 'linha ou coluna' :
+    config.winMode === 'horizontal' ? 'linha' : 'coluna'
 
   return (
-    <section
-      className={`card scroll-mt-20 px-3 py-2.5 sm:px-3.5 ${
-        complete
-          ? stats.canAdvanceStage
-            ? 'border-sky-400/30'
-            : 'border-emerald-400/25'
-          : 'border-amber-300/25'
-      }`}
-      aria-label="Progresso da premiação"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-            complete
-              ? stats.canAdvanceStage
-                ? 'border-sky-400/30 bg-sky-500/10 text-sky-300'
-                : 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'
-              : 'border-amber-300/30 bg-amber-300/10 text-amber-300'
-          }`}
-        >
-          {complete ? <Check size={16} /> : <Trophy size={15} />}
-        </span>
-
-        <div className="min-w-0 flex-1 basis-44">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h2 className="text-sm font-bold leading-tight text-white">
-              {twoStages ? `Etapa ${stageNumber} de 2 · ` : ''}
-              {stageLabel}
-            </h2>
-            {twoStages && stage === 'primary' && (
-              <span className="text-[10px] font-semibold text-amber-200/85">
-                → Cartela cheia ({config.fullWinnersTarget}{' '}
-                {config.fullWinnersTarget === 1 ? 'ganhador' : 'ganhadores'})
-              </span>
-            )}
-            {twoStages && stage === 'full' && (
-              <span className="chip-sm border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-                Etapa final
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
-            {complete
-              ? stats.canAdvanceStage
-                ? `Etapa ${stageNumber} concluída. Próxima etapa: Cartela cheia (${config.fullWinnersTarget} ${config.fullWinnersTarget === 1 ? 'ganhador' : 'ganhadores'}).`
-                : 'Jogo concluído. Clique em Novo jogo para começar outro com as mesmas pessoas e cartelas novas.'
-              : `O jogo continua com as mesmas cartelas até ${displayTarget} ${
-                  displayTarget === 1 ? 'cartela bater' : 'cartelas baterem'
-                } ${isFull ? 'a cartela cheia' : PATTERN_LABELS[currentPattern].toLowerCase()}.`}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="w-32 sm:w-36">
-            <div className="flex items-baseline justify-between gap-1.5">
-              <span className="whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-                Ganhadores
-              </span>
-              <span className="whitespace-nowrap text-[13px] font-extrabold text-white tabular-nums">
-                {Math.min(count, displayTarget)} de {displayTarget}
-              </span>
-            </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className={`h-full rounded-full transition-[width] duration-500 ${
-                  complete
-                    ? stats.canAdvanceStage
-                      ? 'bg-gradient-to-r from-sky-400 to-sky-500'
-                      : 'bg-gradient-to-r from-emerald-400 to-emerald-500'
-                    : 'bg-gradient-to-r from-amber-300 to-amber-500'
-                }`}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-          {complete &&
-            (stats.canAdvanceStage ? (
-              <button
-                type="button"
-                className="btn btn-primary h-8 shrink-0 px-3 text-[11px]"
-                onClick={onAdvanceStage}
-                disabled={advancing}
-              >
-                {advancing ? (
-                  <Loader2 size={13} className="animate-spin" />
-                ) : (
-                  <ArrowRight size={13} />
-                )}
-                Continuar para cartela cheia
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-gold h-8 shrink-0 px-3 text-[11px]"
-                onClick={onNewGameRequest}
-              >
-                <RefreshCw size={12} />
-                Novo jogo
-              </button>
-            ))}
-        </div>
+    <section className="round-prize" aria-label="Progresso da premiação">
+      <div>
+        <h2 className="flex items-center gap-2 font-extrabold">
+          <Trophy size={19} aria-hidden="true" />
+          {PATTERN_LABELS[pattern]}
+          {twoStages && <span className="round-stage">Etapa {stage === 'full' ? 2 : 1} de 2</span>}
+        </h2>
+        <p>
+          {pattern === 'full'
+            ? '24 números + o coringa'
+            : `${PATTERN_THRESHOLD[pattern]} casas na mesma ${line}. O coringa conta.`}
+        </p>
+      </div>
+      <div className="round-target">
+        <strong>{stats.stageWinnersCount} de {stats.stageTarget}</strong>
+        <span>ganhadores</span>
       </div>
     </section>
   )
@@ -493,6 +345,8 @@ function RecentBall({ number, maxNumber }: { number: number; maxNumber: number }
 function BallCard({
   session,
   drawing,
+  voiceEnabled,
+  onToggleVoice,
   advancing,
   actionError,
   onDraw,
@@ -501,6 +355,8 @@ function BallCard({
 }: {
   session: PublicSession
   drawing: boolean
+  voiceEnabled: boolean
+  onToggleVoice: () => void
   advancing: boolean
   actionError: string | null
   onDraw: () => void
@@ -511,29 +367,52 @@ function BallCard({
   const { drawn, stats, config } = session
   const stageComplete = isCards && stats.stageComplete
   const canAdvance = isCards && stats.canAdvanceStage
-  const lastNumber = drawn.length ? drawn[drawn.length - 1] : null
+  const lastNumber = drawn.at(-1)
+  const unavailable = stageComplete ? canAdvance && advancing : drawing || stats.remaining === 0
+  const busy = stageComplete ? canAdvance && advancing : drawing
+  const ActionIcon = busy ? Loader2 :
+    canAdvance ? ArrowRight :
+    stageComplete ? RefreshCw :
+    stats.remaining === 0 ? Check : Play
+  const actionLabel = stageComplete
+    ? canAdvance ? 'Continuar para cartela cheia' : 'Novo jogo'
+    : stats.remaining === 0 ? 'Todas as pedras já saíram' : drawing ? 'Sorteando…' : 'Sortear pedra'
+
+  function runAction() {
+    if (unavailable) return
+    if (!stageComplete) onDraw()
+    else if (canAdvance) onAdvanceStage()
+    else onNewGameRequest()
+  }
 
   return (
     <section
       id="painel"
-      className="card-gold scroll-mt-20 rounded-2xl p-3.5"
+      className="card draw-controls"
       aria-label="Pedra atual e controles do sorteio"
     >
+      <p className="sr-only" role="status" aria-atomic="true">
+        {lastNumber !== undefined ? `Pedra sorteada: ${letterFor(lastNumber, config.maxNumber)} ${lastNumber}.` : ''}
+      </p>
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-200/80">
+        <p className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-amber-800/80">
           <Sparkles size={12} />
           Pedra atual
         </p>
-        <span className="chip-sm border border-white/10 bg-white/[0.05] text-slate-300 tabular-nums">
-          {stats.drawnCount} de {stats.totalNumbers}
-        </span>
+        <button
+          type="button"
+          className="btn btn-outline draw-voice"
+          aria-label="Anúncio por voz"
+          aria-pressed={voiceEnabled}
+          onClick={onToggleVoice}
+        >
+          {voiceEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+          {voiceEnabled ? 'Voz ligada' : 'Voz desligada'}
+        </button>
       </div>
 
-      <div className="relative mt-1.5 flex h-56 items-center justify-center sm:h-64">
-        <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-amber-400/20 blur-3xl sm:h-56 sm:w-56" />
-        <div className="pointer-events-none absolute h-44 w-44 rounded-full border border-amber-300/15 sm:h-52 sm:w-52" />
-        <div className="pointer-events-none absolute h-52 w-52 rounded-full border border-dashed border-amber-300/10 sm:h-60 sm:w-60" />
-        {lastNumber !== null ? (
+      <div className="draw-ball-stage">
+        {lastNumber !== undefined ? (
           <motion.div
             key={lastNumber}
             initial={{ scale: 0.35, y: -40, rotate: -28, opacity: 0 }}
@@ -550,11 +429,11 @@ function BallCard({
               aria-hidden="true"
             />
             <div className="rounded-full p-1.5 shadow-[0_0_60px_-10px_rgba(245,196,81,0.75)] ring-2 ring-amber-300/70">
-              <Ball number={lastNumber} maxNumber={config.maxNumber} size="2xl" />
+              <Ball number={lastNumber} maxNumber={config.maxNumber} size="2xl" className="draw-current-ball" />
             </div>
           </motion.div>
         ) : (
-          <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full border-2 border-dashed border-amber-300/25 bg-amber-300/[0.04] text-amber-200/80 sm:h-48 sm:w-48">
+          <div className="draw-ball-placeholder">
             <Sparkles size={36} strokeWidth={1.6} />
             <span className="mt-1.5 text-xs font-semibold uppercase tracking-[0.16em]">
               Aguardando
@@ -563,62 +442,26 @@ function BallCard({
         )}
       </div>
 
-      {stageComplete ? (
-        canAdvance ? (
-          <button
-            type="button"
-            onClick={onAdvanceStage}
-            disabled={advancing}
-            className="btn btn-primary mt-2 h-11 w-full text-sm"
-          >
-            {advancing ? <Loader2 size={17} className="animate-spin" /> : <ArrowRight size={17} />}
-            Continuar para cartela cheia
-            {!advancing && <ChevronRight size={16} className="ml-auto opacity-80" />}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onNewGameRequest}
-            className="btn btn-primary mt-2 h-11 w-full text-sm"
-          >
-            <RefreshCw size={16} />
-            Novo jogo
-            <ChevronRight size={16} className="ml-auto opacity-80" />
-          </button>
-        )
-      ) : (
-        <button
-          type="button"
-          onClick={onDraw}
-          disabled={drawing || stats.remaining === 0}
-          className="btn btn-primary mt-2 h-11 w-full text-sm"
-        >
-          {drawing ? (
-            <Loader2 size={17} className="animate-spin" />
-          ) : stats.remaining === 0 ? (
-            <Check size={17} />
-          ) : (
-            <Play size={16} fill="currentColor" />
-          )}
-          {stats.remaining === 0
-            ? 'Todas as pedras já saíram'
-            : drawing
-              ? 'Sorteando...'
-              : 'Sortear próxima pedra'}
-          {!drawing && stats.remaining > 0 && (
-            <ChevronRight size={16} className="ml-auto opacity-80" />
-          )}
-        </button>
-      )}
+      <button
+        id="acao-sorteio"
+        type="button"
+        onClick={runAction}
+        aria-disabled={unavailable}
+        className="btn btn-primary draw-button"
+      >
+        <ActionIcon size={19} aria-hidden="true" className={busy ? 'animate-spin' : undefined} />
+        {actionLabel}
+        {!unavailable && <ChevronRight size={17} aria-hidden="true" />}
+      </button>
 
       {actionError && (
-        <p role="alert" className="mt-2 text-[11px] font-medium leading-snug text-red-300">
+        <p role="alert" className="mt-2 text-[11px] font-medium leading-snug text-red-800">
           {actionError}
         </p>
       )}
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-        <span className="flex items-center gap-1.5 font-semibold text-slate-300">
+      <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-1.5 font-semibold text-slate-700">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
               stageComplete ? 'bg-amber-300' : 'animate-pulse bg-emerald-400'
@@ -630,19 +473,19 @@ function BallCard({
               : 'Jogo concluído'
             : 'Sorteio em andamento'}
         </span>
-        <span className="font-semibold text-slate-400 tabular-nums">
+        <span className="font-semibold text-slate-700 tabular-nums">
           {stats.remaining} restantes
         </span>
       </div>
 
-      <div className="mt-2.5 border-t border-white/10 pt-2">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+      <div className="mt-2.5 border-t border-slate-300/10 pt-2">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-700">
           Últimas pedras
         </p>
         {drawn.length === 0 ? (
-          <p className="mt-1 text-[11px] text-slate-500">Nenhuma pedra sorteada ainda.</p>
+          <p className="mt-1 text-[11px] text-slate-700">Nenhuma pedra sorteada ainda.</p>
         ) : (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <div className="recent-draws">
             {drawn
               .slice(-5)
               .reverse()
@@ -732,12 +575,12 @@ function OccurrencesFeed({ session }: { session: PublicSession }) {
     <section id="ocorrencias" className="card scroll-mt-20 p-3 sm:p-3.5" aria-label="Últimas ocorrências">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-300">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-800">
             <Sparkles size={14} />
           </span>
-          <h2 className="whitespace-nowrap text-sm font-bold text-white">Últimas ocorrências</h2>
+          <h2 className="whitespace-nowrap text-sm font-bold text-slate-900">Últimas ocorrências</h2>
         </div>
-        <span className="chip-sm shrink-0 border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+        <span className="chip-sm shrink-0 border border-emerald-400/25 bg-emerald-400/10 text-emerald-800">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
           Ao vivo
         </span>
@@ -748,19 +591,19 @@ function OccurrencesFeed({ session }: { session: PublicSession }) {
           const iconClass =
             entry.kind === 'winner'
               ? entry.full
-                ? 'border-amber-300/45 bg-gradient-to-br from-amber-300/25 to-amber-500/10 text-amber-200'
-                : 'border-amber-300/30 bg-amber-300/10 text-amber-300'
+                ? 'border-amber-300/45 bg-gradient-to-br from-amber-300/25 to-amber-500/10 text-amber-800'
+                : 'border-amber-300/30 bg-amber-300/10 text-amber-800'
               : entry.kind === 'join'
-                ? 'border-sky-400/25 bg-sky-500/10 text-sky-300'
+                ? 'border-sky-400/25 bg-sky-500/10 text-sky-800'
                 : entry.kind === 'start'
-                  ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'
-                  : 'border-white/10 bg-white/[0.05] text-slate-300'
+                  ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-800'
+                  : 'border-slate-300/10 bg-slate-900/[0.05] text-slate-700'
           return (
             <li
               key={entry.id}
-              className="flex items-start gap-2 rounded-lg border border-white/[0.04] bg-white/[0.025] px-2 py-1.5"
+              className="flex items-start gap-2 rounded-lg border border-slate-300/[0.04] bg-slate-900/[0.025] px-2 py-1.5"
             >
-              <span className="mt-0.5 w-9 shrink-0 text-[10.5px] font-semibold tabular-nums text-slate-500">
+              <span className="mt-0.5 w-9 shrink-0 text-[10.5px] font-semibold tabular-nums text-slate-700">
                 {formatTime(entry.at)}
               </span>
               <span
@@ -782,9 +625,9 @@ function OccurrencesFeed({ session }: { session: PublicSession }) {
               </span>
               <div className="min-w-0 flex-1">
                 {entry.kind === 'draw' && entry.number !== undefined ? (
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold leading-snug text-slate-200">
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold leading-snug text-slate-700">
                     Pedra sorteada
-                    <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#071426] px-1.5 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-300/10 bg-slate-100 px-1.5 py-0.5 text-[11px] font-extrabold text-slate-900 tabular-nums">
                       <span style={{ color: styleForNumber(entry.number, config.maxNumber).color }}>
                         {entry.letter}
                       </span>
@@ -797,17 +640,17 @@ function OccurrencesFeed({ session }: { session: PublicSession }) {
                       entry.kind === 'winner'
                         ? entry.full
                           ? 'gold-text font-black'
-                          : 'text-amber-200'
+                          : 'text-amber-800'
                         : entry.kind === 'join'
-                          ? 'text-sky-200'
-                          : 'text-emerald-200'
+                          ? 'text-sky-800'
+                          : 'text-emerald-800'
                     }`}
                   >
                     {entry.title}
                   </p>
                 )}
                 {entry.detail && (
-                  <p className="mt-0.5 truncate text-[11px] leading-snug text-slate-400">
+                  <p className="mt-0.5 truncate text-[11px] leading-snug text-slate-700">
                     {entry.detail}
                   </p>
                 )}
@@ -868,11 +711,11 @@ function AccessPanel({ code }: { code: string }) {
 
   const headerLine = (
     <div className="flex items-center justify-between gap-1.5">
-      <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-amber-50">
-        <QrCode size={14} className="text-amber-300" />
+      <p className="flex items-center gap-1.5 text-lg font-bold text-amber-800">
+        <QrCode size={14} className="text-amber-800" />
         Participe pelo celular
       </p>
-      <span className="chip-sm shrink-0 border border-white/10 bg-white/[0.05] text-slate-300">
+      <span className="chip-sm shrink-0 border border-slate-300/10 bg-slate-900/[0.05] text-slate-700">
         <Wifi size={10} />
         LAN
       </span>
@@ -882,68 +725,70 @@ function AccessPanel({ code }: { code: string }) {
   return (
     <section
       id="acesso"
-      className="card-gold flex h-full scroll-mt-20 flex-col justify-center rounded-2xl p-2.5 sm:p-3"
+      className="card-gold flex scroll-mt-20 flex-col justify-center rounded-2xl p-2.5 sm:p-3"
       aria-label="Acesso dos participantes"
     >
       {netError ? (
         <>
           {headerLine}
-          <p className="mt-2 rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-2 text-[11px] leading-snug text-red-200">
+          <p className="mt-2 rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-2 text-[11px] leading-snug text-red-800">
             Não foi possível consultar os IPs da rede local. Recarregue a página.
           </p>
         </>
       ) : network && !ip ? (
         <>
           {headerLine}
-          <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] px-2.5 py-2 text-[11px] leading-snug text-amber-100">
+          <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] px-2.5 py-2 text-[11px] leading-snug text-amber-800">
             <WifiOff size={13} className="mt-0.5 shrink-0" />
             <p>Nenhum IP local detectado. Conecte o PC ao Wi-Fi ou à Ethernet e recarregue a página.</p>
           </div>
         </>
       ) : ip && joinUrl ? (
-        <div className="flex items-center gap-3">
+        <div className="room-access">
           <div
             className="shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_28px_-10px_rgba(245,196,81,0.7)] ring-1 ring-amber-300/50"
             title="Escaneie para entrar. Os celulares precisam estar no mesmo Wi-Fi/rede; se o link não abrir, permita o Node.js no firewall do Windows para redes privadas."
           >
             <QRCodeSVG
               value={joinUrl}
-              size={76}
+              size={224}
               bgColor="#ffffff"
               fgColor="#071426"
               level="M"
-              marginSize={0}
+              marginSize={4}
+              className="room-qr"
             />
           </div>
           <div className="min-w-0 flex-1">
             {headerLine}
+            <p className="mt-1 text-sm text-slate-700">Conecte o celular à mesma rede e escaneie o QR Code.</p>
             <div className="mt-1 flex items-center gap-1">
-              <span className="font-mono text-[22px] font-black leading-none tracking-[0.14em] text-amber-200">
+              <span className="font-mono text-3xl font-black leading-none tracking-[0.12em] text-amber-800">
                 {code}
               </span>
               <button
                 type="button"
                 onClick={() => handleCopy('code', code)}
-                className="btn btn-ghost h-6 w-6 shrink-0 p-0"
+                className="btn btn-ghost h-9 w-9 shrink-0 p-0"
                 aria-label="Copiar código"
                 title="Copiar código"
               >
                 {copied === 'code' ? (
-                  <Check size={13} className="text-emerald-300" />
+                  <Check size={13} className="text-emerald-800" />
                 ) : (
                   <Copy size={13} />
                 )}
               </button>
-              <span className="ml-auto truncate text-[10px] text-slate-400" aria-live="polite">
+              <span className="ml-auto truncate text-[10px] text-slate-700" aria-live="polite">
                 {copied === 'link' ? 'Link copiado!' : copied === 'code' ? 'Copiado!' : ''}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-0.5 rounded-lg border border-amber-300/25 bg-[#071426]/90 pl-2 pr-1 py-0.5">
+            <div className="mt-1.5 flex items-center gap-0.5 rounded-lg border border-amber-300/25 bg-slate-100 pl-2 pr-1 py-0.5">
               <a
                 href={joinUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="min-w-0 flex-1 truncate font-mono text-[10px] font-semibold text-amber-200 underline-offset-2 hover:underline"
+                className="min-w-0 flex-1 wrap-anywhere font-mono text-sm font-semibold text-amber-800 underline-offset-2 hover:underline"
                 title={joinUrl}
               >
                 {joinUrl.replace(/^https?:\/\//, '')}
@@ -951,12 +796,12 @@ function AccessPanel({ code }: { code: string }) {
               <button
                 type="button"
                 onClick={() => handleCopy('link', joinUrl)}
-                className="btn btn-ghost h-6 w-6 shrink-0 p-0"
+                className="btn btn-ghost h-9 w-9 shrink-0 p-0"
                 aria-label="Copiar link"
                 title="Copiar link"
               >
                 {copied === 'link' ? (
-                  <Check size={12} className="text-emerald-300" />
+                  <Check size={12} className="text-emerald-800" />
                 ) : (
                   <Copy size={12} />
                 )}
@@ -965,7 +810,7 @@ function AccessPanel({ code }: { code: string }) {
                 href={joinUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="btn btn-ghost h-6 w-6 shrink-0 p-0"
+                className="btn btn-ghost h-9 w-9 shrink-0 p-0"
                 aria-label="Abrir link em nova aba"
                 title="Abrir em nova aba"
               >
@@ -978,17 +823,17 @@ function AccessPanel({ code }: { code: string }) {
                 aria-label="Rede detectada (IP do PC)"
                 value={ip}
                 onChange={(event) => setIp(event.target.value)}
-                className="mt-1.5 h-7 w-full rounded-lg border border-white/10 bg-[#071426] px-2 text-[10px] text-slate-300 focus:border-amber-300/60 focus:outline-none"
+                className="mt-1.5 h-7 w-full rounded-lg border border-slate-300/10 bg-slate-100 px-2 text-[10px] text-slate-700 focus:border-amber-300/60 focus:outline-none"
               >
                 {network.addresses.map((addr) => (
-                  <option key={`${addr.interface}-${addr.address}`} value={addr.address} className="bg-[#071426]">
+                  <option key={`${addr.interface}-${addr.address}`} value={addr.address} className="bg-slate-100">
                     {addr.address} — {addr.interface}
                   </option>
                 ))}
               </select>
             ) : network && network.addresses.length === 1 ? (
-              <p className="mt-1 truncate text-[10px] text-slate-500">
-                IP: <span className="font-mono text-slate-400">{network.addresses[0].address}</span>{' '}
+              <p className="mt-1 truncate text-[10px] text-slate-700">
+                IP: <span className="font-mono text-slate-700">{network.addresses[0].address}</span>{' '}
                 ({network.addresses[0].interface})
               </p>
             ) : null}
@@ -997,7 +842,7 @@ function AccessPanel({ code }: { code: string }) {
       ) : (
         <>
           {headerLine}
-          <p className="mt-2 text-[11px] text-slate-400">Detectando rede local...</p>
+          <p className="mt-2 text-[11px] text-slate-700">Detectando rede local...</p>
         </>
       )}
     </section>
@@ -1047,7 +892,7 @@ function EditableTitle({ title, onRefresh }: { title: string; onRefresh: () => v
           }}
           aria-label="Título do bingo"
           placeholder="Título do bingo"
-          className="field h-10 w-full max-w-xs text-base font-bold text-amber-100 sm:max-w-sm sm:text-lg"
+          className="field h-10 w-full max-w-xs text-base font-bold text-amber-800 sm:max-w-sm sm:text-lg"
         />
         <button
           type="button"
@@ -1074,7 +919,7 @@ function EditableTitle({ title, onRefresh }: { title: string; onRefresh: () => v
           <X size={15} />
         </button>
         {error && (
-          <p role="alert" className="w-full text-[11px] font-medium text-red-300">
+          <p role="alert" className="w-full text-[11px] font-medium text-red-800">
             {error}
           </p>
         )}
@@ -1106,9 +951,14 @@ function EditableTitle({ title, onRefresh }: { title: string; onRefresh: () => v
 // ---------- página ----------
 
 export function OperatorPage() {
+  const { state } = useLocation()
   const { session, loading, connected, error, refresh } = useLiveSession()
   const celebration = useBingoAnnouncement(session?.stats.winnersCount)
   const [drawing, setDrawing] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
+  const caller = useRef<ReturnType<typeof createStoneCaller> | null>(null)
+
   const [actionError, setActionError] = useState<string | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
@@ -1116,12 +966,40 @@ export function OperatorPage() {
   const [startingNewGame, setStartingNewGame] = useState(false)
   const [advancing, setAdvancing] = useState(false)
 
+  useEffect(() => {
+    caller.current?.stop()
+  }, [session?.gameId])
+
+  useEffect(() => () => {
+    caller.current?.close()
+    caller.current = null
+  }, [])
+
+  function toggleVoice() {
+    setVoiceError(null)
+    if (voiceEnabled) caller.current?.stop()
+    setVoiceEnabled(!voiceEnabled)
+  }
+
   async function handleDraw() {
     if (drawing) return
     setDrawing(true)
     setActionError(null)
     try {
-      await api.draw()
+      let announce: ReturnType<ReturnType<typeof createStoneCaller>['prepare']> | undefined
+      if (voiceEnabled) {
+        try {
+          caller.current ??= createStoneCaller()
+          announce = caller.current.prepare()
+        } catch {
+          setVoiceError('O navegador não conseguiu iniciar o anúncio por voz.')
+        }
+      }
+      const { ball } = await api.draw()
+      void announce?.(ball).then(
+        () => setVoiceError(null),
+        () => setVoiceError('O anúncio por voz não pôde ser reproduzido.'),
+      )
       refresh()
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Não foi possível sortear a pedra.')
@@ -1200,14 +1078,18 @@ export function OperatorPage() {
   const participantCount = session.stats.participantsCount
 
   return (
-    <Layout wide>
+    <Layout wide className="operator-layout">
       <ConfettiBurst key={celebration} burstKey={celebration} />
       <OperatorDashboard
+        key={session.id}
+        openRoomInitially={state?.roomId === session.id && session.drawn.length === 0}
         session={session}
         connected={connected}
         drawing={drawing}
+        voiceEnabled={voiceEnabled}
+        onToggleVoice={toggleVoice}
         advancing={advancing}
-        actionError={actionError}
+        actionError={actionError ?? voiceError}
         onDraw={handleDraw}
         onAdvanceStage={handleAdvanceStage}
         onNewGameRequest={() => setNewGameOpen(true)}
@@ -1304,8 +1186,11 @@ export function OperatorPage() {
 
 function OperatorDashboard({
   session,
+  openRoomInitially,
   connected,
   drawing,
+  voiceEnabled,
+  onToggleVoice,
   advancing,
   actionError,
   onDraw,
@@ -1315,8 +1200,11 @@ function OperatorDashboard({
   onRefresh,
 }: {
   session: PublicSession
+  openRoomInitially: boolean
   connected: boolean
   drawing: boolean
+  voiceEnabled: boolean
+  onToggleVoice: () => void
   advancing: boolean
   actionError: string | null
   onDraw: () => void
@@ -1325,277 +1213,125 @@ function OperatorDashboard({
   onResetRequest: () => void
   onRefresh: () => void
 }) {
+  const [panel, setPanel] = useState<'room' | 'winners' | 'events' | null>(openRoomInitially ? 'room' : null)
+  const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement))
+  const { drawn, stats, config, winners, participants, code } = session
   const isCards = session.mode === 'cards'
-  const { drawn, stats, config, winners, participants } = session
-  const stage = session.stage ?? 'primary'
-  const pattern = effectiveStagePattern(config, stage)
-  const isFull = pattern === 'full'
-  const progress = percent(stats.drawnCount, stats.totalNumbers)
-  const columnSize = config.columnSize || columnSizeOf(config.maxNumber)
-  const nearHint = NEAR_HINTS[pattern].replace(/^cartelas /, '')
+  const latestWinner = winners.at(-1)
+
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      // The operator can still use the browser's full-screen command.
+    }
+  }
+
+  const panelTitle = panel === 'room' ? 'Sala e cartelas digitais' : panel === 'winners' ? 'Ganhadores do jogo' : 'Ocorrências do jogo'
 
   return (
-    <div className="space-y-3">
-      {/* Cabeçalho compacto */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+    <div className="operator-dashboard">
+      <a className="draw-skip-link" href="#acao-sorteio">Ir para o botão de sorteio</a>
+      <div className="operator-toolbar">
+        <div className="operator-title">
           <EditableTitle title={session.title} onRefresh={onRefresh} />
-          <span className="hidden h-4 w-px bg-white/10 sm:block" aria-hidden="true" />
-          <span
-            className={`chip-sm border ${
-              isCards
-                ? 'border-violet-400/25 bg-violet-500/10 text-violet-200'
-                : 'border-sky-400/25 bg-sky-500/10 text-sky-200'
-            }`}
-          >
-            {MODE_LABELS[session.mode]}
+          <span className="chip chip-dark">Jogo {session.gameNumber} · {MODE_LABELS[session.mode]}</span>
+          <span className={`operator-connection ${connected ? 'is-connected' : ''}`}>
+            {connected ? 'Ao vivo' : 'Reconectando'}
           </span>
-          <span className="chip-sm border border-amber-300/30 bg-amber-300/10 text-amber-100 tabular-nums">
-            Jogo {session.gameNumber}
-          </span>
-          {isCards && (
-            <span
-              className="chip-sm border border-white/10 bg-white/[0.05] text-slate-300"
-              title={PATTERN_HINTS[pattern]}
-            >
-              {PATTERN_LABELS[pattern]}
-            </span>
-          )}
-          {isCards && !isFull && (
-            <span className="chip-sm border border-white/10 bg-white/[0.05] text-slate-300">
-              {WIN_MODE_LABELS[config.winMode]}
-            </span>
-          )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={`chip-sm border ${
-              connected
-                ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300'
-                : 'border-amber-300/25 bg-amber-300/10 text-amber-200'
-            }`}
-            title={
-              connected
-                ? 'Atualizações em tempo real conectadas'
-                : 'Reconectando ao servidor do bingo...'
-            }
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-300'
-              }`}
-            />
-            {connected ? 'Tempo real' : 'Reconectando'}
-          </span>
-          {isCards && (
-            <button
-              type="button"
-              className="btn btn-outline h-8 border-amber-300/30 px-3 text-[11px] text-amber-100"
-              onClick={onNewGameRequest}
-            >
-              <RefreshCw size={13} />
-              Novo jogo
+        <div className="operator-actions">
+          {isCards && code && (
+            <button type="button" className="btn btn-room" onClick={() => setPanel('room')}>
+              <QrCode size={18} aria-hidden="true" />
+              Sala e QR Code <span className="room-count" aria-label={`${stats.participantsCount} participantes`}>{stats.participantsCount}</span>
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-danger-outline h-8 px-3 text-[11px]"
-            onClick={onResetRequest}
-            title={isCards ? 'Encerra a sala e cria outra com novo código' : 'Recomeça o sorteio'}
-          >
-            <RotateCcw size={13} />
-            Recomeçar
+          {document.fullscreenEnabled && (
+            <button type="button" className="btn btn-outline" onClick={() => void toggleFullscreen()}>
+              {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
+              {fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+            </button>
+          )}
+          <button type="button" className="btn btn-outline" onClick={() => setPanel('events')}>
+            <History size={17} /> Ocorrências
+          </button>
+          {isCards && (
+            <button type="button" className="btn btn-outline" onClick={onNewGameRequest}>
+              <RefreshCw size={17} /> Novo jogo
+            </button>
+          )}
+          <button type="button" className="btn btn-danger-outline" onClick={onResetRequest}>
+            <RotateCcw size={17} /> Recomeçar
           </button>
         </div>
       </div>
 
-      {/* Linha superior: estatísticas + QR */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-        <div
-          className={`col-span-2 grid gap-2.5 ${
-            isCards
-              ? 'grid-cols-2 sm:grid-cols-4 lg:col-span-8'
-              : 'grid-cols-3 lg:col-span-12'
-          }`}
-        >
-          {isCards ? (
-            <>
-              <StatCard
-                label="Pedras sorteadas"
-                accentClass="border-sky-400/20"
-                value={
-                  <>
-                    {stats.drawnCount}
-                    <span className="text-base font-bold text-slate-500">/{stats.totalNumbers}</span>
-                  </>
-                }
-                hint={`${progress}% · ${stats.remaining} restantes`}
-                icon={<CircleDot size={17} />}
-                iconClass="border-sky-400/25 bg-sky-500/10 text-sky-300"
-              >
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500 transition-[width] duration-500"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </StatCard>
-              <StatCard
-                label="Participantes"
-                accentClass="border-emerald-400/20"
-                value={stats.participantsCount}
-                hint="pessoas na sala"
-                icon={<Users size={17} />}
-                iconClass="border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
-              />
-              <StatCard
-                label="Cartelas"
-                accentClass="border-violet-400/20"
-                value={stats.cardsCount}
-                hint="cartelas distribuídas"
-                icon={<LayoutGrid size={17} />}
-                iconClass="border-violet-400/25 bg-violet-500/10 text-violet-300"
-              />
-              <StatCard
-                label="Perto do bingo"
-                accentClass="border-amber-300/25"
-                value={stats.nearBingoCount}
-                hint={nearHint}
-                icon={<Trophy size={17} />}
-                iconClass="border-amber-300/30 bg-amber-300/10 text-amber-300"
-                highlight={stats.nearBingoCount > 0}
-              />
-            </>
-          ) : (
-            <>
-              <StatCard
-                label="Pedras sorteadas"
-                accentClass="border-sky-400/20"
-                value={
-                  <>
-                    {stats.drawnCount}
-                    <span className="text-base font-bold text-slate-500">/{stats.totalNumbers}</span>
-                  </>
-                }
-                hint={`${progress}% da urna`}
-                icon={<CircleDot size={17} />}
-                iconClass="border-sky-400/25 bg-sky-500/10 text-sky-300"
-              >
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500 transition-[width] duration-500"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </StatCard>
-              <StatCard
-                label="Restantes"
-                accentClass="border-violet-400/20"
-                value={stats.remaining}
-                hint="na urna"
-                icon={<Dices size={17} />}
-                iconClass="border-violet-400/25 bg-violet-500/10 text-violet-300"
-              />
-              <StatCard
-                label="Total de casas"
-                accentClass="border-amber-300/20"
-                value={config.maxNumber}
-                hint={`5 colunas × ${columnSize}`}
-                icon={<Hash size={17} />}
-                iconClass="border-amber-300/30 bg-amber-300/10 text-amber-300"
-              />
-            </>
+      <div className="operator-grid">
+        <BallCard
+          session={session}
+          drawing={drawing}
+          voiceEnabled={voiceEnabled}
+          onToggleVoice={onToggleVoice}
+          advancing={advancing}
+          actionError={actionError}
+          onDraw={onDraw}
+          onAdvanceStage={onAdvanceStage}
+          onNewGameRequest={onNewGameRequest}
+        />
+
+        <section className="card board-panel" aria-labelledby="board-title">
+          <header className="board-heading">
+            <h2 id="board-title">Mesa de bingo</h2>
+            <span>{stats.drawnCount} de {stats.totalNumbers} sorteadas</span>
+          </header>
+          {isCards && <StagePanel session={session} />}
+          <Board drawn={drawn} maxNumber={config.maxNumber} />
+          <footer className="board-footer">
+            <div className="board-legend">
+              <span><i /> A sortear</span>
+              <span><i /> Sorteada</span>
+              <span><i /> Pedra atual</span>
+            </div>
+            {isCards && <span>{stats.cardsCount} cartelas · {stats.nearBingoCount} a uma pedra</span>}
+          </footer>
+          {latestWinner && (
+            <button type="button" className="winner-summary" onClick={() => setPanel('winners')}>
+              <Trophy size={20} aria-hidden="true" />
+              <span><strong>{describePrize(normalizePattern(latestWinner.pattern), latestWinner.lines)}</strong> · {latestWinner.participantName}</span>
+              <span>Ver ganhadores ({winners.length})</span>
+            </button>
           )}
-        </div>
-        {isCards && session.code && (
-          <div className="col-span-2 lg:col-span-4">
-            <AccessPanel code={session.code} />
-          </div>
-        )}
+        </section>
       </div>
 
-      {/* Área principal: participantes à esquerda, mesa no centro, pedra/ocorrências à direita */}
-      <div
-        className={`flex flex-col gap-3 lg:grid lg:items-start ${
-          isCards
-            ? 'lg:grid-cols-[240px_minmax(0,1fr)_310px] xl:grid-cols-[270px_minmax(0,1fr)_340px]'
-            : 'lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_340px]'
-        }`}
+      <Modal
+        open={panel !== null}
+        onClose={() => setPanel(null)}
+        title={panelTitle}
+        wide={panel === 'room'}
+        footer={
+          <button type="button" className="btn btn-primary min-h-11" onClick={() => setPanel(null)}>
+            {panel === 'room' && drawn.length === 0 ? 'Ir para o sorteio' : 'Voltar ao sorteio'}
+          </button>
+        }
       >
-        {isCards && (
-          <div className="order-4 lg:order-none lg:col-start-1 lg:row-start-1">
-            <ParticipantsPanel participants={participants} code={session.code} />
+        {panel === 'room' && code && (
+          <div className="room-grid">
+            <AccessPanel code={code} />
+            <ParticipantsPanel participants={participants} code={code} />
           </div>
         )}
-
-        <div
-          className={`contents lg:order-none lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-3 ${
-            isCards ? 'lg:col-start-2' : 'lg:col-start-1'
-          }`}
-        >
-          {isCards && (
-            <div className="order-1 lg:order-none">
-              <StagePanel
-                session={session}
-                advancing={advancing}
-                onAdvanceStage={onAdvanceStage}
-                onNewGameRequest={onNewGameRequest}
-              />
-            </div>
-          )}
-          <div className="order-3 lg:order-none">
-            <section
-              id="mesa"
-              className="card scroll-mt-20 p-3 sm:p-3.5"
-              aria-label="Mesa de bingo"
-            >
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-300">
-                    <Dices size={14} />
-                  </span>
-                  <div>
-                    <h2 className="text-[13px] font-bold leading-tight text-white">Mesa de bingo</h2>
-                    <p className="text-[11px] leading-tight text-slate-400">
-                      Cada pedra ocupa a casa da sua letra conforme é sorteada.
-                    </p>
-                  </div>
-                </div>
-                <span className="chip-sm border border-white/10 bg-white/[0.05] text-slate-300 tabular-nums">
-                  {stats.drawnCount} de {stats.totalNumbers} pedras
-                </span>
-              </div>
-              <Board drawn={drawn} maxNumber={config.maxNumber} />
-            </section>
-          </div>
-        </div>
-
-        <div
-          className={`contents lg:order-none lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-3 ${
-            isCards ? 'lg:col-start-3' : 'lg:col-start-2'
-          }`}
-        >
-          <div className="order-2 lg:order-none">
-            <BallCard
-              session={session}
-              drawing={drawing}
-              advancing={advancing}
-              actionError={actionError}
-              onDraw={onDraw}
-              onAdvanceStage={onAdvanceStage}
-              onNewGameRequest={onNewGameRequest}
-            />
-          </div>
-          {isCards && winners.length > 0 && (
-            <div className="order-5 lg:order-none">
-              <WinnersPanel session={session} />
-            </div>
-          )}
-          <div className="order-6 lg:order-none">
-            <OccurrencesFeed session={session} />
-          </div>
-        </div>
-      </div>
+        {panel === 'winners' && <WinnersPanel session={session} />}
+        {panel === 'events' && <OccurrencesFeed session={session} />}
+      </Modal>
     </div>
   )
 }

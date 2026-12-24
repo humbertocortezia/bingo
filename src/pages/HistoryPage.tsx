@@ -70,16 +70,16 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
                     full={winPattern === 'full'}
                   />
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-bold text-white">
-                      <Trophy size={14} className="shrink-0 text-amber-300" />
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                      <Trophy size={14} className="shrink-0 text-amber-800" />
                       <span className="truncate">{winner.participantName}</span>
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                      <span className="font-semibold text-amber-200">
+                    <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                      <span className="font-semibold text-amber-800">
                         {describePrize(winPattern, winner.lines)}
                       </span>{' '}
                       · fechou na pedra{' '}
-                      <strong className="font-semibold text-white">
+                      <strong className="font-semibold text-slate-900">
                         {winner.ballLetter} {winner.ballNumber}
                       </strong>{' '}
                       · {formatTime(winner.at)}
@@ -93,7 +93,7 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
       )}
 
       {isCards && session.winners.length === 0 && (
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-400">
+        <p className="rounded-xl border border-slate-300/10 bg-slate-900/[0.03] px-3 py-2 text-xs text-slate-700">
           Ninguém bateu bingo nesta rodada.
         </p>
       )}
@@ -101,7 +101,7 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
       <div>
         <h3 className="section-title">Pedras sorteadas ({session.drawn.length})</h3>
         {session.drawn.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-400">Nenhuma pedra foi sorteada.</p>
+          <p className="mt-2 text-xs text-slate-700">Nenhuma pedra foi sorteada.</p>
         ) : (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {session.drawn.map((number, index) => {
@@ -109,10 +109,10 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
               return (
                 <span
                   key={number}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-xs font-bold text-slate-200 tabular-nums"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300/10 bg-slate-900/[0.04] px-2 py-1 text-xs font-bold text-slate-700 tabular-nums"
                   title={`${index + 1}ª pedra`}
                 >
-                  <span className="text-[10px] font-medium text-slate-500">{index + 1}º</span>
+                  <span className="text-[10px] font-medium text-slate-700">{index + 1}º</span>
                   <span style={{ color: col.color }}>
                     {letterFor(number, session.config.maxNumber)}
                   </span>
@@ -128,7 +128,7 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
         <div>
           <h3 className="section-title">Participantes ({session.participants.length})</h3>
           {session.participants.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-400">Nenhum participante entrou.</p>
+            <p className="mt-2 text-xs text-slate-700">Nenhum participante entrou.</p>
           ) : (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {session.participants.map((participant) => (
@@ -136,7 +136,7 @@ function HistoryDetail({ session }: { session: ArchivedSession }) {
                   key={participant.name}
                   className={`chip ${
                     participant.status === 'won'
-                      ? 'border border-amber-300/35 bg-amber-300/10 text-amber-100'
+                      ? 'border border-amber-300/35 bg-amber-300/10 text-amber-800'
                       : 'chip-dark'
                   }`}
                 >
@@ -241,10 +241,10 @@ export function HistoryPage() {
     <Layout>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black tracking-tight text-white sm:text-2xl">
+          <h1 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
             Histórico de <span className="gold-text">jogos</span>
           </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-300">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-700">
             Cada jogo encerrado com “Novo jogo” ou “Recomeçar” (ou substituído por um novo bingo)
             fica guardado aqui com as pedras sorteadas, participantes e vencedores.
           </p>
@@ -266,7 +266,7 @@ export function HistoryPage() {
             <div className="relative min-w-0 flex-1">
               <Search
                 size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-300/70"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-800/70"
                 aria-hidden="true"
               />
               <label htmlFor="history-search" className="sr-only">
@@ -284,7 +284,7 @@ export function HistoryPage() {
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Limpar busca"
-                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-amber-200"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-700 hover:bg-white/10 hover:text-amber-800"
                 >
                   <X size={14} />
                 </button>
@@ -301,14 +301,14 @@ export function HistoryPage() {
                 className="field h-9 text-sm"
               >
                 {PRIZE_FILTERS.map((option) => (
-                  <option key={option.value} value={option.value} className="bg-[#071426]">
+                  <option key={option.value} value={option.value} className="bg-slate-100">
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
           </div>
-          <p className="mt-2 text-xs text-slate-400" aria-live="polite">
+          <p className="mt-2 text-xs text-slate-700" aria-live="polite">
             {filteredSessions.length === sessions.length
               ? `${sessions.length} ${sessions.length === 1 ? 'jogo arquivado' : 'jogos arquivados'}`
               : `${filteredSessions.length} de ${sessions.length} jogos`}
@@ -318,21 +318,21 @@ export function HistoryPage() {
 
       <div className="mt-4">
         {loading && sessions === null && (
-          <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-slate-300">
-            <Loader2 size={22} className="animate-spin text-amber-300" />
+          <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-slate-700">
+            <Loader2 size={22} className="animate-spin text-amber-800" />
             <p className="text-sm font-medium">Carregando histórico...</p>
           </div>
         )}
 
         {error && sessions === null && (
           <div className="card flex flex-col items-center p-6 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-red-400/25 bg-red-500/10 text-red-300">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-red-400/25 bg-red-500/10 text-red-800">
               <AlertTriangle size={20} />
             </span>
-            <h2 className="mt-3 text-base font-bold text-white">
+            <h2 className="mt-3 text-base font-bold text-slate-900">
               Não foi possível carregar o histórico
             </h2>
-            <p className="mt-1 max-w-md text-sm text-slate-300">{error}</p>
+            <p className="mt-1 max-w-md text-sm text-slate-700">{error}</p>
             <button type="button" className="btn btn-primary mt-4 h-10" onClick={loadHistory}>
               <RefreshCw size={15} />
               Tentar novamente
@@ -342,13 +342,13 @@ export function HistoryPage() {
 
         {sessions !== null && sessions.length === 0 && (
           <div className="card flex flex-col items-center p-6 text-center sm:p-8">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-200">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-800">
               <History size={22} />
             </span>
-            <h2 className="mt-3.5 text-base font-bold text-white">
+            <h2 className="mt-3.5 text-base font-bold text-slate-900">
               Nenhum jogo arquivado ainda
             </h2>
-            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-300">
+            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-700">
               Quando o operador clicar em “Novo jogo”, “Recomeçar” ou criar um novo bingo, o jogo
               encerrado aparece aqui.
             </p>
@@ -363,7 +363,7 @@ export function HistoryPage() {
             {error && (
               <p
                 role="alert"
-                className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs text-amber-100"
+                className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs text-amber-800"
               >
                 {error}
               </p>
@@ -371,11 +371,11 @@ export function HistoryPage() {
 
             {filteredSessions.length === 0 ? (
               <div className="card flex flex-col items-center p-6 text-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-200">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-300/10 bg-slate-900/[0.05] text-amber-800">
                   <Search size={19} />
                 </span>
-                <h2 className="mt-3 text-base font-bold text-white">Nenhum jogo encontrado</h2>
-                <p className="mt-1 text-sm text-slate-300">
+                <h2 className="mt-3 text-base font-bold text-slate-900">Nenhum jogo encontrado</h2>
+                <p className="mt-1 text-sm text-slate-700">
                   Tente outro nome, código ou limpe os filtros.
                 </p>
                 <button type="button" className="btn btn-outline mt-4 h-9" onClick={clearFilters}>
@@ -398,13 +398,13 @@ export function HistoryPage() {
                         type="button"
                         onClick={() => toggle(item.id)}
                         aria-expanded={expanded}
-                        className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300/50 sm:p-5"
+                        className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-slate-900/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300/50 sm:p-5"
                       >
                         <span
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                             isCards
-                              ? 'border-violet-400/25 bg-violet-500/10 text-violet-300'
-                              : 'border-sky-400/25 bg-sky-500/10 text-sky-300'
+                              ? 'border-violet-400/25 bg-violet-500/10 text-violet-800'
+                              : 'border-sky-400/25 bg-sky-500/10 text-sky-800'
                           }`}
                         >
                           {isCards ? <QrCode size={18} /> : <Dices size={18} />}
@@ -412,21 +412,21 @@ export function HistoryPage() {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <p className="text-sm font-bold text-amber-100">{item.title}</p>
+                            <p className="text-sm font-bold text-amber-800">{item.title}</p>
                             <span className="chip bg-gradient-to-b from-amber-200 to-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1b1302] tabular-nums">
                               Jogo {item.gameNumber}
                             </span>
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <p className="text-xs font-semibold text-slate-200">
+                            <p className="text-xs font-semibold text-slate-700">
                               {formatDateTime(item.startedAt)}
                             </p>
                             <span
                               className={`chip ${
                                 isCards
-                                  ? 'border border-violet-400/25 bg-violet-500/10 text-violet-200'
-                                  : 'border border-sky-400/25 bg-sky-500/10 text-sky-200'
+                                  ? 'border border-violet-400/25 bg-violet-500/10 text-violet-800'
+                                  : 'border border-sky-400/25 bg-sky-500/10 text-sky-800'
                               }`}
                             >
                               {MODE_LABELS[item.mode]}
@@ -436,13 +436,13 @@ export function HistoryPage() {
                               <span className="chip chip-dark">{configLabel(item.config)}</span>
                             )}
                             {item.code && (
-                              <span className="chip border border-amber-300/25 bg-[#071426] font-mono tracking-wider text-amber-200/90">
+                              <span className="chip border border-amber-300/25 bg-slate-100 font-mono tracking-wider text-amber-800/90">
                                 {item.code}
                               </span>
                             )}
                           </div>
 
-                          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                             Encerrado em {formatDateTime(item.endedAt)} · {item.stats.drawnCount}{' '}
                             {item.stats.drawnCount === 1 ? 'pedra sorteada' : 'pedras sorteadas'}
                             {isCards
@@ -460,8 +460,8 @@ export function HistoryPage() {
                           </p>
 
                           {item.winners.length > 0 && (
-                            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-amber-200">
-                              <Trophy size={13} className="shrink-0 text-amber-300" />
+                            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-amber-800">
+                              <Trophy size={13} className="shrink-0 text-amber-800" />
                               {[
                                 ...new Set(item.winners.map((winner) => winner.participantName)),
                               ].join(', ')}
@@ -471,7 +471,7 @@ export function HistoryPage() {
 
                         <ChevronDown
                           size={18}
-                          className={`mt-1 shrink-0 text-amber-300/70 transition-transform duration-200 ${
+                          className={`mt-1 shrink-0 text-amber-800/70 transition-transform duration-200 ${
                             expanded ? 'rotate-180' : ''
                           }`}
                           aria-hidden="true"
@@ -490,13 +490,13 @@ export function HistoryPage() {
                           >
                             <div className="border-t border-amber-300/10 px-4 py-4 sm:px-5 sm:py-5">
                               {detailLoading && !detail && (
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                                  <Loader2 size={15} className="animate-spin text-amber-300" />
+                                <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                                  <Loader2 size={15} className="animate-spin text-amber-800" />
                                   Carregando detalhes...
                                 </div>
                               )}
                               {detailError && !detail && (
-                                <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-200">
+                                <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-800">
                                   {detailError}
                                 </p>
                               )}

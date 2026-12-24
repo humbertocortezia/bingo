@@ -152,11 +152,10 @@ Cada jogo tem `stage`: `primary` (etapa inicial) ou `full` (etapa final de carte
 
 ## 11.1 Identidade visual e feed (UI)
 
-- Tema premium **azul-marinho profundo + dourado + vermelho** (inspirado nas imagens de referência do Humberto), **sem enfeites natalinos/feriados**: fundo `#050d1b` com brilhos radiais discretos, cards em vidro azul-escuro com bordas douradas, títulos em degradê dourado, botão principal vermelho em pílula com borda dourada, bolas brancas com contorno colorido em "Últimas pedras".
-- **Painel do operador**: layout compacto sem sidebar — cabeçalho em uma linha (título do evento editável inline, chips de modo/jogo/premiação/direção, status "Tempo real" e ações "Novo jogo"/"Recomeçar"), linha superior com 4 cartões de estatística (3 no modo só sorteio) e `Participe pelo celular` à direita (QR + código + link + LAN), grade principal com participantes à esquerda, painel de etapa + mesa no centro e "Pedra atual"/"Controles do sorteio" (botão "Sortear próxima pedra", status, "Últimas pedras") + vencedores + feed **"Últimas ocorrências"** (com scroll interno e "Ver histórico completo") à direita.
-- **Feed de ocorrências** (derivado do estado público, sem endpoint extra): pedras sorteadas (com `drawnAt`), vitórias (`QUINA!`/`QUADRA!`/`TERNO!`/`BINGO!` + nome + linha ou "cartela cheia"), entradas de participantes e início do jogo, ordenados do mais recente para o mais antigo (máx. 14), com horário `HH:mm` e botão "Ver histórico completo".
-- Demais telas (Home, entrar, cartela, histórico) seguem o mesmo tema escuro premium; a cartela do participante usa células não marcadas com tom da coluna sobre fundo escuro e marcadas com degradê da coluna; título do evento aparece na cartela e no histórico.
-- Responsivo: no mobile os blocos empilham na ordem cabeçalho → estatísticas → acesso/QR → etapa → pedra atual/controles → mesa → participantes → vencedores → ocorrências; a mesa usa casas compactas e a bola atual é ampliada em `sm`/`xl`.
+- Tema claro com texto de alto contraste, botão principal vermelho e as cinco cores das faixas B-I-N-G-O.
+- O painel de TV usa a pedra atual em tamanho ampliado, o botão de sorteio e as últimas pedras ao lado da mesa. As faixas B-I-N-G-O têm 15 casas cada em 75 pedras e 18 em 90 pedras. Casas sorteadas recebem preenchimento e a pedra atual tem contorno adicional. O painel usa as resoluções de referência 1280×720 e 1920×1080.
+- O modo com cartelas mostra regra, avanço e ganhadores da etapa na mesa. A tela **Sala e QR Code** reúne o QR, código, link LAN e participantes. Vencedores e ocorrências têm detalhes acessíveis pelo painel.
+- O feed continua derivado do estado público, com as 14 ocorrências mais recentes. A pedra atual tem anúncio acessível com a letra e o número. O painel também reproduz a chamada gravada em português nos sorteios iniciados pelo botão, com opção de desligar a voz. Em telas menores, os controles ficam acima da mesa e cada faixa ocupa duas linhas.
 
 ## 12. LAN e Windows
 
@@ -183,4 +182,4 @@ Cada jogo tem `stage`: `primary` (etapa inicial) ou `full` (etapa final de carte
 14. **Privacidade:** `participantId` só sai no `join`; estado público/SSE/histórico resumido nunca contêm `participantId` nem cartelas alheias.
 15. **LAN/Windows:** link usa IP acessível pelos celulares, servidor em `0.0.0.0` com fallback de porta, e roda no Windows só com Node + `dist/`.
 16. **Título e `drawnAt`:** `title` pode ser criado/editado via API, sincronizado por SSE, preservado em Novo jogo/Recomeçar/histórico; vazio/inválido vira `"Bingo"`; registros antigos sem título são lidos como `"Bingo"`. `drawnAt` fica alinhado a `drawn`, é zerado no Novo jogo e aparece no detalhe do histórico.
-17. **Feed e tema:** painel do operador segue o tema azul-marinho/dourado/vermelho sem enfeites natalinos, em layout compacto sem sidebar, com título editável, hero da pedra atual, "Últimas pedras" e feed "Últimas ocorrências" coerente com o estado público (pedras, vencedores, entradas, início de jogo) e link para o histórico completo; Home, entrar, cartela e histórico usam o mesmo tema.
+17. **Feed e tema:** painel em tema claro, mesa completa nas resoluções de referência, pedra atual ampliada, controles acessíveis, acesso à sala/QR e feed coerente com o estado público.
